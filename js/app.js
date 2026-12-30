@@ -12,7 +12,9 @@
     sprintChecked: [],
     quizAnswers: {},   // qid -> chosen index
     mistakes: [],      // array of qid
-    fcIndex: 0
+    fcIndex: 0,
+    donePastExams: [], // array of past exam ids
+    mockAnswers: {}    // mock exam objective answers
   };
 
   function loadState() {
@@ -145,9 +147,10 @@
         <p class="hero-desc">专为“从第7讲开始零基础系统学 + 考前几天全课程高效复习”打造：逐讲通俗拆解核心理论，补全课件所有课堂留白压轴题答案（Airbus 欧/美式放弃期权、FR II 扩张期权、两期二叉树、海光换股等），配备 5 个交互实验室、必背公式遮罩表、20张闪卡与 45 道全真题库。</p>
         <div class="hero-actions">
           <a href="#lecture/l7a" class="btn btn-white">🚀 从第7讲零基础开学</a>
+          <a href="#past-exams" class="btn btn-ghost-light">📜 2019–2024 历年期末真题</a>
+          <a href="#mock-exam" class="btn btn-ghost-light">🏆 2026 高仿模拟考(100分)</a>
           <a href="#formulas" class="btn btn-ghost-light">∑ 全课程公式盲背</a>
-          <a href="#quiz" class="btn btn-ghost-light">🎯 进入45题全真刷题</a>
-          <a href="#labs" class="btn btn-ghost-light">🧪 5大交互计算实验室</a>
+          <a href="#quiz" class="btn btn-ghost-light">🎯 45题刷题库</a>
         </div>
       </section>
 
@@ -633,6 +636,374 @@
     draw();
   }
 
+  /* ---------- View: Past Final Exams (2019–2024) ---------- */
+  function renderPastExams(container) {
+    const insights = window.CF_DATA.examInsights || { format: "", patterns: [] };
+    const exams = window.CF_DATA.pastExams || [];
+    const years = ["全部年份", ...Array.from(new Set(exams.map((e) => e.year)))];
+    let activeYear = "全部年份";
+    let showAllSol = false;
+
+    function draw() {
+      const doneSet = new Set(state.donePastExams || []);
+      const list = activeYear === "全部年份" ? exams : exams.filter((e) => e.year === activeYear);
+
+      container.innerHTML = `
+        <div class="lesson-header">
+          <div class="lesson-meta-row">
+            <span class="badge badge-crimson">北大光华 2019–2024 真题精析</span>
+            <span class="badge badge-emerald">已做透 ${doneSet.size} / ${exams.length} 大题</span>
+          </div>
+          <h1 class="lesson-title">📜 历年期末真题精解库（学以致用）</h1>
+          <p class="lesson-subtitle">考试形式参考：<strong>${insights.format}</strong>。往年期末极少考冷僻题，85%+ 分值高度集中在第 7–13 讲的八大母题上，吃透这些真题基本稳拿高分！</p>
+          <div class="lesson-header-actions">
+            <div class="filter-bar" style="margin:0;">
+              ${years.map((y) => `<button class="filter-pill ${y === activeYear ? "active" : ""}" data-ey="${y}">${y}</button>`).join("")}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" id="pe-toggle-all">${showAllSol ? "🙈 全部收起答案" : "👁️ 全部展开答案"}</button>
+              <a href="#mock-exam" class="btn btn-primary btn-sm">🏆 去做 2026 高仿模拟卷 →</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+            <strong style="font-family:var(--font-serif);font-size:17px;">🔥 近 6 年真题命题规律：8 大必考母题地图</strong>
+            <span class="mini-tag">建议抄进你的双面 A4 Cheat Sheet</span>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            ${insights.patterns.map((p) => `
+              <div style="padding:11px 14px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border);">
+                <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:4px;flex-wrap:wrap;">
+                  <strong style="font-size:13.5px;color:var(--accent);">${p.title}</strong>
+                  <span class="mini-tag">${p.freq}</span>
+                </div>
+                <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.55;">${p.note}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        ${list.map((item) => {
+          const isDone = doneSet.has(item.id);
+          return `
+            <div class="example-card" style="margin-bottom:18px;">
+              <div class="example-head" data-pe-toggle="${item.id}">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                  <span class="badge badge-crimson">${item.year} · ${item.qno}</span>
+                  <span class="badge badge-navy">${item.score}</span>
+                  <span class="example-head-title">${item.title}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <a href="#lecture/${item.lectureId}" class="mini-tag" style="color:var(--navy);font-weight:600;" onclick="event.stopPropagation()">复习 ${item.lectureTag}</a>
+                  <button class="btn ${isDone ? "btn-outline" : "btn-primary"} btn-sm" data-pe-done="${item.id}" onclick="event.stopPropagation()">${isDone ? "✅ 已做透" : "☑️ 标为已做透"}</button>
+                </div>
+              </div>
+              <div class="example-body">
+                <div style="margin-bottom:10px;">${item.prompt}</div>
+                <button class="btn btn-outline btn-sm" data-pe-btn="${item.id}">${showAllSol ? "收起详细解析 ▲" : "查看分步参考答案 ▼"}</button>
+                <div class="example-solution ${showAllSol ? "" : "hidden"}" id="sol-${item.id}">
+                  <p style="margin-top:0;color:var(--emerald);font-weight:700;">【分步参考解答与得分点】</p>
+                  ${item.solution}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      `;
+
+      container.querySelectorAll("[data-ey]").forEach((btn) => {
+        btn.addEventListener("click", () => { activeYear = btn.getAttribute("data-ey"); draw(); });
+      });
+
+      container.querySelector("#pe-toggle-all").addEventListener("click", () => {
+        showAllSol = !showAllSol;
+        draw();
+      });
+
+      const toggleOne = (id) => {
+        const el = container.querySelector(`#sol-${id}`);
+        const btn = container.querySelector(`[data-pe-btn="${id}"]`);
+        if (!el) return;
+        const hidden = el.classList.toggle("hidden");
+        if (btn) btn.textContent = hidden ? "查看分步参考答案 ▼" : "收起详细解析 ▲";
+        if (!hidden) renderMath(el);
+      };
+
+      container.querySelectorAll("[data-pe-toggle]").forEach((h) => {
+        h.addEventListener("click", () => toggleOne(h.getAttribute("data-pe-toggle")));
+      });
+      container.querySelectorAll("[data-pe-btn]").forEach((b) => {
+        b.addEventListener("click", () => toggleOne(b.getAttribute("data-pe-btn")));
+      });
+
+      container.querySelectorAll("[data-pe-done]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const id = b.getAttribute("data-pe-done");
+          state.donePastExams = state.donePastExams || [];
+          if (state.donePastExams.includes(id)) state.donePastExams = state.donePastExams.filter((x) => x !== id);
+          else state.donePastExams.push(id);
+          saveState();
+          draw();
+        });
+      });
+
+      renderMath(container);
+    }
+    draw();
+  }
+
+  /* ---------- View: 2026 Realistic Mock Final Exam (100 pts) ---------- */
+  let mockTimerInterval = null;
+  function renderMockExam(container) {
+    if (mockTimerInterval) { clearInterval(mockTimerInterval); mockTimerInterval = null; }
+    const mock = window.CF_DATA.mockExam;
+    let remainingSec = (mock.durationMinutes || 120) * 60;
+    let timerRunning = false;
+
+    const fmtTime = (s) => {
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+    };
+
+    const calcObjScore = () => {
+      const ans = state.mockAnswers || {};
+      let pts = 0;
+      mock.tfQuestions.forEach((q) => { if (ans[q.id] === q.answer) pts += 2; });
+      mock.mcQuestions.forEach((q) => { if (ans[q.id] === q.answer) pts += 2; });
+      return pts;
+    };
+
+    container.innerHTML = `
+      <div class="lesson-header">
+        <div class="lesson-meta-row">
+          <span class="badge badge-crimson">100分全真模拟 · 限时 120 分钟</span>
+          <span class="badge badge-emerald" id="mock-obj-score">客观题当前得分：${calcObjScore()} / 20 分</span>
+        </div>
+        <h1 class="lesson-title">🏆 ${mock.title}</h1>
+        <p class="lesson-subtitle">${mock.subtitle}</p>
+        <div class="lesson-header-actions">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-family:var(--font-mono);font-size:20px;font-weight:700;color:var(--accent);" id="mock-clock">⏱️ ${fmtTime(remainingSec)}</span>
+            <button class="btn btn-primary btn-sm" id="mock-timer-btn">▶ 开始2小时模拟计时</button>
+            <button class="btn btn-outline btn-sm" id="mock-reset-btn">🔄 重置答卷</button>
+          </div>
+          <a href="#past-exams" class="btn btn-outline btn-sm">← 返回历年真题库</a>
+        </div>
+      </div>
+
+      <section class="lesson-section">
+        <h2>一、判断题（共 5 题，每题 2 分，共 10 分）</h2>
+        ${mock.tfQuestions.map((q, i) => {
+          const chosen = (state.mockAnswers || {})[q.id];
+          const has = chosen !== undefined;
+          return `
+            <div class="mini-check" data-mtf="${q.id}">
+              <div class="mini-check-q">${i + 1}. ${q.q}</div>
+              <div style="display:flex;gap:10px;">
+                <button class="mini-opt ${has ? (q.answer === true ? "correct" : (chosen === true ? "wrong" : "")) : ""}" data-val="true" style="flex:1;text-align:center;font-weight:600;">✓ 正确 (T)</button>
+                <button class="mini-opt ${has ? (q.answer === false ? "correct" : (chosen === false ? "wrong" : "")) : ""}" data-val="false" style="flex:1;text-align:center;font-weight:600;">✕ 错误 (F)</button>
+              </div>
+              <div class="mini-check-exp ${has ? "" : "hidden"}">${has ? `<strong>${chosen === q.answer ? "✅ +2分！" : "❌ 0分："}</strong>${q.exp}` : ""}</div>
+            </div>
+          `;
+        }).join("")}
+      </section>
+
+      <section class="lesson-section">
+        <h2>二、单项选择题（共 5 题，每题 2 分，共 10 分）</h2>
+        ${mock.mcQuestions.map((q, i) => {
+          const chosen = (state.mockAnswers || {})[q.id];
+          const has = chosen !== undefined;
+          return `
+            <div class="mini-check" data-mmc="${q.id}">
+              <div class="mini-check-q">${i + 1}. ${q.q}</div>
+              <div class="mini-check-opts">
+                ${q.options.map((opt, oi) => {
+                  let cls = "";
+                  if (has) {
+                    if (oi === q.answer) cls = "correct";
+                    else if (oi === chosen && chosen !== q.answer) cls = "wrong";
+                  }
+                  return `<button class="mini-opt ${cls}" data-oi="${oi}">${String.fromCharCode(65 + oi)}. ${opt}</button>`;
+                }).join("")}
+              </div>
+              <div class="mini-check-exp ${has ? "" : "hidden"}">${has ? `<strong>${chosen === q.answer ? "✅ +2分！" : "❌ 0分："}</strong>${q.exp}` : ""}</div>
+            </div>
+          `;
+        }).join("")}
+      </section>
+
+      <section class="lesson-section">
+        <h2>三、核心计算与综合大题（共 8 题，共 70 分 · 支持填数即时核验）</h2>
+        <p style="color:var(--text-secondary);margin-top:0;">拿一张草稿纸和科学计算器像真考一样亲手算一遍！填好关键数值点「核对数值」，再展开分步得分点对照。</p>
+        ${mock.calcQuestions.map((q) => `
+          <div class="example-card" style="margin:18px 0;">
+            <div class="example-head" data-mc-toggle="${q.id}">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                <span class="badge badge-crimson">${q.score}分</span>
+                <span class="badge badge-navy">${q.ref}</span>
+                <span class="example-head-title">${q.title}</span>
+              </div>
+            </div>
+            <div class="example-body">
+              <p style="margin-top:0;">${q.prompt}</p>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
+                <input type="number" step="0.01" id="inp-${q.id}" placeholder="${q.checkLabel}" style="flex:1;min-width:220px;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-family:var(--font-mono);font-size:13.5px;" />
+                <button class="btn btn-primary btn-sm" data-check-calc="${q.id}">🎯 核对数值</button>
+                <button class="btn btn-outline btn-sm" data-mc-btn="${q.id}">展开分步解答 ▼</button>
+              </div>
+              <div id="fb-${q.id}" style="margin-top:8px;font-size:13.5px;font-weight:600;"></div>
+              <div class="example-solution hidden" id="msol-${q.id}">
+                <p style="margin-top:0;color:var(--emerald);font-weight:700;">【完整分步解答】</p>
+                ${q.solution}
+              </div>
+            </div>
+          </div>
+        `).join("")}
+      </section>
+
+      <section class="lesson-section">
+        <h2>四、简答与热点案例分析题（共 2 题，每题 5 分，共 10 分）</h2>
+        ${mock.essayQuestions.map((eq) => `
+          <div class="example-card">
+            <div class="example-head" data-me-toggle="${eq.id}">
+              <span class="example-head-title">✍️ ${eq.q}</span>
+            </div>
+            <div class="example-body">
+              <textarea rows="3" placeholder="先在这里敲出你的 3 条核心采分点，再点击下方核对参考要点..." style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:13.5px;resize:vertical;"></textarea>
+              <div style="margin-top:8px;">
+                <button class="btn btn-outline btn-sm" data-me-btn="${eq.id}">核对标准采分点 ▼</button>
+              </div>
+              <div class="example-solution hidden" id="esol-${eq.id}">
+                <p style="margin-top:0;color:var(--emerald);font-weight:700;">【标准参考采分点】</p>
+                ${eq.keyPoints}
+              </div>
+            </div>
+          </div>
+        `).join("")}
+      </section>
+    `;
+
+    // Timer button
+    const clockEl = container.querySelector("#mock-clock");
+    const timerBtn = container.querySelector("#mock-timer-btn");
+    timerBtn.addEventListener("click", () => {
+      if (timerRunning) {
+        clearInterval(mockTimerInterval); mockTimerInterval = null; timerRunning = false;
+        timerBtn.textContent = "▶ 继续计时";
+      } else {
+        timerRunning = true; timerBtn.textContent = "⏸ 暂停计时";
+        mockTimerInterval = setInterval(() => {
+          if (remainingSec > 0) { remainingSec--; clockEl.textContent = `⏱️ ${fmtTime(remainingSec)}`; }
+          else { clearInterval(mockTimerInterval); timerBtn.textContent = "⏰ 时间到"; }
+        }, 1000);
+      }
+    });
+
+    container.querySelector("#mock-reset-btn").addEventListener("click", () => {
+      state.mockAnswers = {};
+      saveState();
+      renderMockExam(container);
+    });
+
+    const updateObjBadge = () => {
+      const el = container.querySelector("#mock-obj-score");
+      if (el) el.textContent = `客观题当前得分：${calcObjScore()} / 20 分`;
+    };
+
+    // Bind True/False
+    container.querySelectorAll("[data-mtf]").forEach((box) => {
+      const qid = box.getAttribute("data-mtf");
+      const q = mock.tfQuestions.find((x) => x.id === qid);
+      box.querySelectorAll(".mini-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = btn.getAttribute("data-val") === "true";
+          state.mockAnswers = state.mockAnswers || {};
+          state.mockAnswers[qid] = val;
+          saveState();
+          updateObjBadge();
+          box.querySelectorAll(".mini-opt").forEach((b) => {
+            const bVal = b.getAttribute("data-val") === "true";
+            b.classList.remove("correct", "wrong");
+            if (bVal === q.answer) b.classList.add("correct");
+            else if (bVal === val && val !== q.answer) b.classList.add("wrong");
+          });
+          const exp = box.querySelector(".mini-check-exp");
+          exp.classList.remove("hidden");
+          exp.innerHTML = `<strong>${val === q.answer ? "✅ +2分！" : "❌ 0分："}</strong>${q.exp}`;
+        });
+      });
+    });
+
+    // Bind Multiple Choice
+    container.querySelectorAll("[data-mmc]").forEach((box) => {
+      const qid = box.getAttribute("data-mmc");
+      const q = mock.mcQuestions.find((x) => x.id === qid);
+      box.querySelectorAll(".mini-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const oi = Number(btn.getAttribute("data-oi"));
+          state.mockAnswers = state.mockAnswers || {};
+          state.mockAnswers[qid] = oi;
+          saveState();
+          updateObjBadge();
+          box.querySelectorAll(".mini-opt").forEach((b, bi) => {
+            b.classList.remove("correct", "wrong");
+            if (bi === q.answer) b.classList.add("correct");
+            else if (bi === oi && oi !== q.answer) b.classList.add("wrong");
+          });
+          const exp = box.querySelector(".mini-check-exp");
+          exp.classList.remove("hidden");
+          exp.innerHTML = `<strong>${oi === q.answer ? "✅ +2分！" : "❌ 0分："}</strong>${q.exp}`;
+        });
+      });
+    });
+
+    // Bind Calc checks & solution toggles
+    container.querySelectorAll("[data-check-calc]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const qid = btn.getAttribute("data-check-calc");
+        const q = mock.calcQuestions.find((x) => x.id === qid);
+        const raw = container.querySelector(`#inp-${qid}`).value;
+        const fb = container.querySelector(`#fb-${qid}`);
+        if (raw === "") { fb.style.color = "var(--amber)"; fb.textContent = "请先输入你算出的数字再核对！"; return; }
+        const num = Number(raw);
+        if (Math.abs(num - q.expected) <= q.tol) {
+          fb.style.color = "var(--emerald)";
+          fb.textContent = `🎉 精准命中（标准参考值 ${q.expected}）！可以展开下方核对完整步骤。`;
+        } else {
+          fb.style.color = "var(--accent)";
+          fb.textContent = `❌ 数值有偏差（你填了 ${num}，参考值约 ${q.expected}），点右侧展开分步解答检查哪一步算偏了！`;
+        }
+      });
+    });
+
+    const toggleSol = (solId, btnSel, showTxt, hideTxt) => {
+      const el = container.querySelector(solId);
+      const b = container.querySelector(btnSel);
+      if (!el) return;
+      const hidden = el.classList.toggle("hidden");
+      if (b) b.textContent = hidden ? showTxt : hideTxt;
+      if (!hidden) renderMath(el);
+    };
+    container.querySelectorAll("[data-mc-btn]").forEach((b) => {
+      const id = b.getAttribute("data-mc-btn");
+      b.addEventListener("click", () => toggleSol(`#msol-${id}`, `[data-mc-btn="${id}"]`, "展开分步解答 ▼", "收起解答 ▲"));
+    });
+    container.querySelectorAll("[data-mc-toggle]").forEach((h) => {
+      const id = h.getAttribute("data-mc-toggle");
+      h.addEventListener("click", () => toggleSol(`#msol-${id}`, `[data-mc-btn="${id}"]`, "展开分步解答 ▼", "收起解答 ▲"));
+    });
+    container.querySelectorAll("[data-me-btn]").forEach((b) => {
+      const id = b.getAttribute("data-me-btn");
+      b.addEventListener("click", () => toggleSol(`#esol-${id}`, `[data-me-btn="${id}"]`, "核对标准采分点 ▼", "收起采分点 ▲"));
+    });
+
+    renderMath(container);
+  }
+
   /* ---------- View: All Interactive Labs ---------- */
   function renderLabsPage(container) {
     container.innerHTML = `
@@ -680,6 +1051,14 @@
         href: `#formulas`
       });
     });
+    (window.CF_DATA.pastExams || []).forEach((pe) => {
+      index.push({
+        tag: `真题 · ${pe.year} ${pe.qno}`,
+        title: pe.title,
+        text: `${pe.year} ${pe.title} ${pe.lectureTag} ${pe.prompt.replace(/<[^>]+>/g, " ")}`,
+        href: `#past-exams`
+      });
+    });
 
     input.addEventListener("input", () => {
       const q = input.value.trim().toLowerCase();
@@ -725,6 +1104,12 @@
     } else if (hash === "quiz") {
       renderQuiz(content);
       highlightActiveNav("quiz");
+    } else if (hash === "past-exams") {
+      renderPastExams(content);
+      highlightActiveNav("past-exams");
+    } else if (hash === "mock-exam") {
+      renderMockExam(content);
+      highlightActiveNav("mock-exam");
     } else if (hash === "labs") {
       renderLabsPage(content);
       highlightActiveNav("labs");
