@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>公司金融 · 从零精学与期末冲刺复习系统 (第1–13讲)</title>
+  <meta name="description" content="公司金融课程零基础精学（重点第7–13讲）与全课程（第1–13讲）期末总复习交互式网页，含可视化金融实验室、留白题完整精解、公式速查与全真刷题库。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Left Navigation Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="课程导航">
+      <div class="sidebar-header">
+        <a href="#home" class="brand" data-nav="home">
+          <div class="brand-mark">CF</div>
+          <div class="brand-text">
+            <div class="brand-title">公司金融精学站</div>
+            <div class="brand-sub">Corporate Finance · 2026</div>
+          </div>
+        </a>
+        <button id="sidebar-close" class="icon-btn mobile-only" aria-label="关闭菜单">✕</button>
+      </div>
+
+      <div class="sidebar-progress-card">
+        <div class="progress-head">
+          <span>学习与复习总进度</span>
+          <strong id="overall-progress-pct">0%</strong>
+        </div>
+        <div class="progress-bar-track">
+          <div id="overall-progress-fill" class="progress-bar-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="overall-progress-count">已完成 0 / 13 讲</span>
+          <span id="quiz-accuracy-badge">刷题正确率 --</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <div class="nav-group-label">总览与考前工具</div>
+          <a href="#home" class="nav-item active" data-nav="home">
+            <span class="nav-icon">🏠</span>
+            <span class="nav-label">学习主页与3天冲刺计划</span>
+          </a>
+          <a href="#formulas" class="nav-item" data-nav="formulas">
+            <span class="nav-icon">∑</span>
+            <span class="nav-label">全课程必背公式总表</span>
+            <span class="nav-pill">背诵</span>
+          </a>
+          <a href="#flashcards" class="nav-item" data-nav="flashcards">
+            <span class="nav-icon">⚡</span>
+            <span class="nav-label">高频考点与避坑闪卡</span>
+          </a>
+          <a href="#quiz" class="nav-item" data-nav="quiz">
+            <span class="nav-icon">🎯</span>
+            <span class="nav-label">期末全真刷题与错题本</span>
+            <span class="nav-pill accent" id="mistake-count-pill">45题</span>
+          </a>
+          <a href="#labs" class="nav-item" data-nav="labs">
+            <span class="nav-icon">🧪</span>
+            <span class="nav-label">交互式金融计算实验室</span>
+          </a>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">核心精学：第7–13讲（零基础）</div>
+          <div id="nav-core-list"></div>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">全面复习：第1–6讲（含2a）</div>
+          <div id="nav-review-list"></div>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="sidebar-open" class="icon-btn mobile-only" aria-label="打开导航">☰</button>
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input id="global-search" type="search" placeholder="搜概念、公式、例题：如 MM定理 / 绿鞋 / 放弃期权 / 毒丸 / 青山..." autocomplete="off" />
+            <div id="search-results" class="search-results hidden"></div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button id="toggle-cloze" class="chip-btn" title="开启后隐藏核心公式与关键词，点击即可显示，适合考前背诵">
+            <span>👁️</span> <span class="btn-text">背诵遮罩: 关</span>
+          </button>
+          <button id="toggle-theme" class="icon-btn" title="切换深色/浅色模式" aria-label="切换主题">🌙</button>
+        </div>
+      </header>
+
+      <main id="app-content" class="content-area">
+        <!-- Dynamic views rendered here -->
+      </main>
+
+      <footer class="app-footer">
+        <div class="footer-inner">
+          <span>公司金融（Corporate Finance）个人学习与考前复习站 · 覆盖第1–13讲与核心案例</span>
+          <span>数据保存在本地浏览器 <code>localStorage</code> · 祝期末顺利高分！</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- KaTeX Scripts -->
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <!-- Modular Course Data & App (Plain scripts so both file:// and GitHub Pages work cleanly) -->
+  <script src="js/data-l7-l9.js"></script>
+  <script src="js/data-l10-l13.js"></script>
+  <script src="js/data-review.js"></script>
+  <script src="js/data-quiz.js"></script>
+  <script src="js/labs.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
